@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zen Browser AI Agent — Feasibility &amp; Architecture Report</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --ink:#e6edf3; --muted:#9aa7b4;
+    --line:#2a323d; --accent:#7c5cff; --accent2:#36c5f0; --good:#3fb950; --warn:#d29922; --bad:#f85149;
+    --code:#0b0e13;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  a{color:var(--accent2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  header.hero{padding:64px 24px 48px;background:radial-gradient(1200px 500px at 20% -10%,rgba(124,92,255,.25),transparent),radial-gradient(900px 400px at 90% 0%,rgba(54,197,240,.18),transparent);border-bottom:1px solid var(--line)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  .kicker{letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--accent2);font-weight:700}
+  h1{font-size:42px;line-height:1.1;margin:.3em 0 .2em}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:18px;max-width:760px}
+  .meta-row{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--muted)}
+  .chip b{color:var(--ink)}
+  nav.toc{position:sticky;top:0;z-index:10;background:rgba(14,17,22,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav.toc .wrap{display:flex;gap:18px;flex-wrap:wrap;padding:12px 24px}
+  nav.toc a{color:var(--muted);font-size:13px;font-weight:600}
+  nav.toc a:hover{color:var(--ink);text-decoration:none}
+  section{padding:48px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:28px;margin:0 0 8px;display:flex;align-items:center;gap:12px}
+  h2 .num{font-size:14px;color:var(--accent);border:1px solid var(--accent);border-radius:8px;padding:2px 9px;font-weight:700}
+  h3{font-size:19px;margin:28px 0 8px;color:#fff}
+  p{color:#cdd6e0}
+  .lead{font-size:18px;color:#dce4ee}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1fr 1fr 1fr}
+  @media(max-width:820px){.g2,.g3{grid-template-columns:1fr}}
+  .verdict{border-left:4px solid var(--good);background:linear-gradient(90deg,rgba(63,185,80,.10),transparent)}
+  .callout{border-left:4px solid var(--accent2);background:rgba(54,197,240,.07)}
+  .warnbox{border-left:4px solid var(--warn);background:rgba(210,153,34,.08)}
+  .badbox{border-left:4px solid var(--bad);background:rgba(248,81,73,.08)}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:#fff;background:var(--panel2);position:sticky;top:0;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  tr:hover td{background:rgba(124,92,255,.05)}
+  code{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;color:#ffd9a8}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;line-height:1.5;color:#d6deeb}
+  pre .c{color:#637777}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;margin-right:6px}
+  .t-mit{background:rgba(63,185,80,.15);color:#7ee787}
+  .t-apache{background:rgba(54,197,240,.15);color:#79d4f5}
+  .t-mpl{background:rgba(124,92,255,.18);color:#c4b3ff}
+  .t-agpl{background:rgba(248,81,73,.15);color:#ff9b94}
+  .t-prop{background:rgba(154,167,180,.15);color:#c0cad4}
+  .pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px}
+  .p-pri{background:rgba(124,92,255,.2);color:#c4b3ff}
+  .p-ref{background:rgba(54,197,240,.15);color:#79d4f5}
+  .p-eval{background:rgba(63,185,80,.15);color:#7ee787}
+  .p-caut{background:rgba(210,153,34,.15);color:#ffd87a}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:5px 0;color:#cdd6e0}
+  .phase{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:18px 0;overflow:hidden}
+  .phase::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--accent),var(--accent2))}
+  .phase-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+  .phase-head h3{margin:0;font-size:20px}
+  .effort{font-size:13px;color:var(--accent2);font-weight:700;white-space:nowrap}
+  .goal{color:#dce4ee;font-style:italic;margin:6px 0 14px}
+  .two{display:grid;grid-template-columns:1.4fr 1fr;gap:22px}
+  @media(max-width:820px){.two{grid-template-columns:1fr}}
+  .lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:2px}
+  .riskline{font-size:13px;color:#e3b341;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+  .flow{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:18px;font-family:"SF Mono",Menlo,monospace;font-size:13px;color:#c4b3ff;overflow-x:auto;white-space:pre}
+  .stack{counter-reset:layer}
+  .layer{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}
+  .layer:last-child{border-bottom:0}
+  .layer .n{flex:0 0 38px;height:38px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent2)}
+  .layer .b h4{margin:0 0 4px;color:#fff;font-size:16px}
+  .layer .b p{margin:0;font-size:14px;color:var(--muted)}
+  .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:820px){.rgrid{grid-template-columns:1fr}}
+  .risk{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .risk .r{color:#ff9b94;font-weight:600;font-size:14px}
+  .risk .m{color:#9fe0a8;font-size:13px;margin-top:8px}
+  .risk .m b{color:#7ee787}
+  footer{padding:40px 24px 80px;color:var(--muted);font-size:13px}
+  .srclist{columns:2;column-gap:28px}
+  @media(max-width:820px){.srclist{columns:1}}
+  .srclist li{break-inside:avoid;font-size:13px}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 18px;margin:12px 0}
+  summary{cursor:pointer;font-weight:600;color:#fff;padding:10px 0}
+  .small{font-size:13px;color:var(--muted)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 0}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">Feasibility &amp; Architecture Report</div>
+    <h1>Forking <span class="grad">Zen Browser</span> to Embed a Native AI Agent</h1>
+    <p class="sub">A native agent that answers questions about pages you're viewing and autonomously drives any website — authenticated through the user's own <b>Ollama Cloud</b> subscription. Researched against the open-source browser-agent landscape, Gecko internals, and the Ollama API.</p>
+    <div class="meta-row">
+      <span class="chip">Prepared for <b>Trevor Coltman</b></span>
+      <span class="chip">Date <b>2026-06-24</b></span>
+      <span class="chip">Verdict <b style="color:var(--good)">Feasible</b></span>
+      <span class="chip">Base <b>Zen / Firefox (Gecko)</b> · MPL-2.0</span>
+      <span class="chip">Auth <b>Ollama Cloud (user key)</b></span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#summary">Executive Summary</a>
+    <a href="#landscape">Codebase Landscape</a>
+    <a href="#auth">Ollama Cloud Auth</a>
+    <a href="#arch">Architecture</a>
+    <a href="#components">Components</a>
+    <a href="#plan">Phased Plan</a>
+    <a href="#risks">Risks</a>
+    <a href="#questions">Open Questions</a>
+    <a href="#sources">Sources</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ================= SUMMARY ================= -->
+<section id="summary">
+  <h2><span class="num">01</span> Executive Summary</h2>
+  <p class="lead">Forking Zen Browser and embedding a native AI agent is feasible and architecturally <em>favorable</em> — because owning the renderer removes the single biggest constraint that hobbles every extension-based agent on the market.</p>
+
+  <div class="card verdict">
+    <div class="lab">Verdict</div>
+    <p style="margin:.3em 0"><b>FEASIBLE and well-suited to a fork.</b> The hard parts are (1) reliable page automation — which the whole field considers the unsolved frontier — and (2) building and maintaining the Gecko fork toolchain. Neither is a blocker. The Ollama Cloud auth constraint turns out to be the <b>easiest</b> part: a user-pasted API key sent as a Bearer token is a documented, low-risk pattern that cleanly avoids the Anthropic subscription-OAuth Terms-of-Service problem.</p>
+  </div>
+
+  <p>The two reference points in the ecosystem — <b>Nanobrowser</b> (content-script DOM walking) and <b>BrowserBee</b> (Playwright-in-extension via CDP) — sit at opposite ends of a portability spectrum. BrowserBee's mechanism is <b>dead on Firefox</b>: <code>chrome.debugger</code>/CDP has no WebExtension equivalent, and Firefox's own CDP is deprecated (off by default since FF&nbsp;129, removed by Selenium 4.29) in favour of WebDriver BiDi. Nanobrowser's mechanism is portable — but as a browser fork we can do strictly better than a content script.</p>
+
+  <p>The recommended foundation: a privileged <b>JSWindowActor</b> pair (parent in chrome, child in content) — Firefox's native, Fission-compatible chrome↔content channel. The child actor runs the DOM/accessibility walk with full page access and synthesizes input; the parent actor lives in the browser chrome and orchestrates the agent loop. No CDP dependency, and strictly more capable than any extension.</p>
+
+  <p>The product ships in <b>two tiers</b>: (a) an <em>"Ask about this page"</em> assistant — Readability.js (already in the fork via Reader View) extracts clean text for the model — which is low-risk and shippable early; and (b) an <em>autonomous agent</em> that drives any site via a tight tool-use loop over a small, auditable toolset. A global AI kill-switch, per-action human-in-the-loop confirmation, and accessibility-tree-first observation are first-class from day one.</p>
+
+  <div class="grid g3">
+    <div class="card"><div class="lab">Why a fork wins</div><p style="margin:.3em 0;font-size:14px">A JSWindowActor gives privileged, Fission-safe DOM access and input synthesis with <b>no CDP</b>. Extensions can't match this on Firefox.</p></div>
+    <div class="card"><div class="lab">Where the effort goes</div><p style="margin:.3em 0;font-size:14px">The majority of engineering belongs in <b>page representation + action reliability</b>, and in keeping the fork's patch set small enough to rebase on Firefox releases.</p></div>
+    <div class="card"><div class="lab">Auth, solved</div><p style="margin:.3em 0;font-size:14px">User supplies their <b>own</b> Ollama key tied to their <b>own</b> subscription. We never mint, proxy, or delegate tokens — sidestepping the Anthropic ToS issue entirely.</p></div>
+  </div>
+</section>
+
+<!-- ================= LANDSCAPE ================= -->
+<section id="landscape">
+  <h2><span class="num">02</span> The Browser-Agent Codebase Landscape</h2>
+  <p>We surveyed the open-source field to learn what to borrow, what to avoid, and which licenses are safe for a shipped product. The headline finding: <b>borrow Nanobrowser's portable DOM-indexing idea, BrowserBee/Stagehand's caching, Skyvern's patterns (clean-room only — AGPL), and WebArena's eval methodology.</b></p>
+
+  <div class="legend">
+    <span><span class="pill p-pri">PRIMARY</span> build on this</span>
+    <span><span class="pill p-ref">REFERENCE</span> borrow design</span>
+    <span><span class="pill p-eval">EVAL</span> testing strategy</span>
+    <span><span class="pill p-caut">CAUTION</span> license / fragility</span>
+    <span style="margin-left:auto"><span class="tag t-mit">MIT</span><span class="tag t-apache">Apache-2.0</span><span class="tag t-mpl">MPL-2.0</span><span class="tag t-agpl">AGPL-3.0</span><span class="tag t-prop">Proprietary</span></span>
+  </div>
+
+  <table>
+    <thead><tr><th>Project</th><th>What it is</th><th>License</th><th>How it drives the browser</th><th>Models</th><th>What we take</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Nanobrowser</b> <span class="pill p-pri">PRIMARY</span></td>
+        <td>Chrome MV3 extension, side panel, 3-agent (Planner / Navigator / Validator)</td>
+        <td><span class="tag t-apache">Apache-2.0</span></td>
+        <td><code>chrome.scripting</code> injects <code>buildDomTree.js</code>; each interactive element gets a numeric <code>highlightIndex</code>; the LLM acts by index. <b>No CDP</b> — standard DOM APIs only.</td>
+        <td>BYO-key via LangChain.js: OpenAI, Anthropic, Gemini, Groq, Cerebras, <b>Ollama</b>, any OpenAI-compatible. Per-agent model assignment.</td>
+        <td>The <code>highlightIndex</code> DOM-walk is the most portable piece — reimplement it inside our JSWindowActor child. Borrow the Planner/Navigator/Validator split + per-agent model mixing.</td>
+      </tr>
+      <tr>
+        <td><b>BrowserBee</b> <span class="pill p-ref">REFERENCE</span></td>
+        <td>Chrome side-panel extension ("Cline for web"), single tool-using agent</td>
+        <td><span class="tag t-apache">Apache-2.0</span></td>
+        <td>Full <b>Playwright inside the extension</b> via <code>playwright-crx</code>, which reimplements Playwright transport over <code>chrome.debugger</code>/CDP. Observes via a11y tree + DOM snapshot + screenshot.</td>
+        <td>BYO-key: Anthropic, OpenAI, Gemini, <b>Ollama</b>.</td>
+        <td>Borrow the <em>design</em>, not the transport. Its "reflect-and-learn" memory (cache validated action sequences, ~5× token reduction) is directly applicable — especially for local Ollama. <b>CDP is Chrome-only; cannot be lifted to Firefox.</b></td>
+      </tr>
+      <tr>
+        <td><b>Browser&nbsp;Use</b> <span class="pill p-ref">REFERENCE</span></td>
+        <td>Python library + Chrome extension + local MCP server</td>
+        <td><span class="tag t-mit">MIT</span></td>
+        <td>Playwright/CDP on Chromium; indexed interactive DOM + set-of-marks screenshot. Detects interactivity via event listeners + ARIA + <code>cursor:pointer</code> (not tag name). Marks new elements with <code>*</code>.</td>
+        <td>Model-agnostic; first-class <code>ChatOllama</code> (<code>num_ctx</code> tuning) + any OpenAI-compatible local server.</td>
+        <td>Upstream source of the indexed-DOM idea — study its element-detection heuristics and prompts. The <b>local-MCP-server</b> pattern is a differentiator we could add later.</td>
+      </tr>
+      <tr>
+        <td><b>Stagehand</b> <span class="pill p-ref">REFERENCE</span></td>
+        <td>TypeScript SDK; <code>act()</code>/<code>extract()</code>/<code>observe()</code> primitives + <code>agent()</code></td>
+        <td><span class="tag t-mit">MIT</span></td>
+        <td>Playwright + own CDP engine. <b>Accessibility-tree-first</b> page representation (~80–90% smaller than raw DOM). Action/element caching + self-healing replays cached actions with zero LLM calls.</td>
+        <td>Vercel AI SDK provider layer; Ollama supported but <em>explicitly discouraged</em> (small models fail structured output).</td>
+        <td>Two key borrows: (1) a11y-tree-first observation; (2) caching + self-healing — the key to making local-Ollama runs fast and affordable. Heed the structured-output warning.</td>
+      </tr>
+      <tr>
+        <td><b>Skyvern</b> <span class="pill p-caut">CAUTION</span></td>
+        <td>Self-hostable vision-first agent swarm</td>
+        <td><span class="tag t-agpl">AGPL-3.0</span></td>
+        <td>Vision LLM over screenshot + DOM context; swarm of specialized agents. Resolves model intent to a concrete element <b>at runtime</b> instead of persisting selectors.</td>
+        <td>OpenAI, Anthropic, Bedrock, Gemini, Azure, Ollama, OpenRouter.</td>
+        <td>Borrow PATTERNS <b>clean-room only</b> (AGPL copyleft). The runtime intent→element resolution is exactly what makes an agent survive site redesigns. Do not reuse code.</td>
+      </tr>
+      <tr>
+        <td><b>WebArena + WebVoyager</b> <span class="pill p-eval">EVAL</span></td>
+        <td>Benchmarks / eval harnesses</td>
+        <td><span class="tag t-apache">Apache-2.0</span></td>
+        <td>WebArena: self-hosted realistic sites, scored by <b>functional end-state correctness</b>. WebVoyager: 643 live tasks, Set-of-Marks numbered overlays, LLM-as-judge.</td>
+        <td>Model-agnostic via pluggable prompt-constructors/action-parsers.</td>
+        <td>This is our <b>eval strategy</b>. Self-host WebArena, score by functional correctness (not text match); add WebVoyager LLM-as-judge for open-ended tasks.</td>
+      </tr>
+      <tr>
+        <td><b>Anthropic computer-use-demo</b> <span class="pill p-caut">CAUTION</span></td>
+        <td>Reference computer-use loop (vision + pixel coordinates)</td>
+        <td><span class="tag t-mit">MIT</span></td>
+        <td>Pure vision: screenshot → model emits pixel-coordinate tool calls → execute → screenshot. XGA 1024×768 downscale + coordinate remapping.</td>
+        <td>Claude computer-use tool (API/Bedrock/Vertex).</td>
+        <td>Canonical template for the screenshot→reason→act loop <em>and</em> a cautionary cost/fragility lesson. Reserve coordinate-vision as <b>last-resort fallback</b> — we beat it by owning the DOM.</td>
+      </tr>
+      <tr>
+        <td><b>BrowserOS</b> (ex-Nxtscape) <span class="pill p-caut">CAUTION</span></td>
+        <td>Open-source agentic browser (Chromium fork)</td>
+        <td><span class="tag t-agpl">AGPL-3.0</span></td>
+        <td>Full Chromium fork with a built-in agent. Proof that "agentic browser as a fork" is a real, shipping category.</td>
+        <td>Local + cloud models.</td>
+        <td>Closest peer to our concept (but Chromium, not Gecko). AGPL — reference the product shape, not the code.</td>
+      </tr>
+      <tr>
+        <td><b>Firefox Local AI Runtime + Readability.js</b> <span class="pill p-pri">INHERITED</span></td>
+        <td>Built-in on-device inference (ONNX + Transformers.js) + content extractor</td>
+        <td><span class="tag t-mpl">MPL-2.0</span> / <span class="tag t-apache">Apache-2.0</span></td>
+        <td>On-device inference via <code>browser.trial.ml</code> / <code>about:inference</code> (native backend, 2–10× faster than WASM). Readability.js returns clean article text + metadata.</td>
+        <td>Any Transformers.js/ONNX model locally; zero remote calls after download.</td>
+        <td><b>Inherited for free in a Firefox fork.</b> Use Readability to feed clean text (not raw HTML) to the model. Use the local runtime for private tasks (summaries, embeddings/RAG over tabs, intent routing).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <details>
+    <summary>Also surveyed — agentic browsers, Firefox's own AI surfaces, and safety references</summary>
+    <ul>
+      <li><b>Firefox built-in AI Chatbot Sidebar</b> (FF 133+) — <span class="tag t-mpl">MPL-2.0</span> Not a hosted model; it's a sidebar <em>web view</em> that loads a provider's own web UI (claude.ai, ChatGPT, Gemini, Le Chat, Copilot), driven by <code>browser.ml.chat.*</code> prefs. Because the provider URL is arbitrary, it can already point at a local server — a hint at how lightweight the "chat sidebar" surface is.</li>
+      <li><b>Firefox AI Window</b> (announced Nov 2025) — <span class="tag t-mpl">MPL-2.0</span> An opt-in "third window mode" framed as a trusted agent with browsing context. Validates Mozilla's own direction and the <b>kill-switch / opt-in</b> posture we should mirror.</li>
+      <li><b>Mozilla Orbit</b> — <span class="tag t-prop">Proprietary</span> Page/email/video summarizer extension; shut down June 2025. A cautionary tale on standalone AI add-ons.</li>
+      <li><b>Page Assist</b> — <span class="tag t-mit">MIT</span> WebExtension sidebar + full-tab UI that injects current-page content as context for a local Ollama/OpenAI-compatible model. Good UX reference for the "chat with webpage" tier.</li>
+      <li><b>LaVague / Agent-E</b> — library-tier agents; reference-only (Python/CDP cores).</li>
+      <li><b>OpenAI Operator (CUA) &amp; Claude computer use</b> — <span class="tag t-prop">Proprietary</span> Both trained to pause and hand control back to the human at sensitive points — a pattern worth copying.</li>
+      <li><b>Microsoft Magentic-UI</b> — <span class="tag t-mit">MIT</span> Human-centred web agent; distinguishes <em>internal</em> safeguards (in the agent) from <em>external</em> safeguards (over its actions), routing risky actions through a two-stage approval. Strong HITL reference.</li>
+      <li><b>Brave vs. Perplexity Comet (2025)</b> — public disclosures demonstrating indirect prompt injection (a malicious Reddit thread causing an agent to read the user's email). The defining threat model for our safety design.</li>
+      <li><b>playwright-crx</b> — <span class="tag t-apache">Apache-2.0</span> The library that makes BrowserBee Chrome-only. Negative lesson: don't build on a CDP transport that Firefox lacks.</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ================= AUTH ================= -->
+<section id="auth">
+  <h2><span class="num">03</span> Authentication: Ollama Cloud, the User's Own Subscription</h2>
+  <p class="lead">This is the cleanest part of the whole design. The user supplies their <b>own</b> Ollama Cloud API key, tied to their <b>own</b> subscription. We never mint, proxy, or delegate tokens — which is precisely why it avoids the Anthropic subscription-OAuth ToS problem.</p>
+
+  <div class="card callout">
+    <div class="lab">How it works (verified against Ollama docs)</div>
+    <ul>
+      <li>The user creates a key at <code>ollama.com/settings/keys</code> and pastes it into the fork's AI settings.</li>
+      <li>Every request goes to <code>https://ollama.com/api/chat</code> with header <code>Authorization: Bearer &lt;key&gt;</code> (the <code>OLLAMA_API_KEY</code> convention).</li>
+      <li>There is <b>no</b> OAuth / "Sign in with Ollama" authorization-code flow. <code>ollama signin</code> only binds a <em>local</em> daemon's ed25519 key to an account — not a portable token — so we don't use it for distributed auth.</li>
+      <li>Keys are long-lived and manually revocable. Store as an OS-keychain-protected secret; never in plaintext prefs or telemetry.</li>
+    </ul>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0">Model selection</h3>
+      <p class="small">Fetch the cloud catalog at runtime via <code>/api/tags</code> — never hard-code it (it changes often; ~70% Chinese-lab open-weight models: Qwen, DeepSeek, GLM/Z.ai, Kimi, MiniMax). Surface a <b>per-role</b> picker so users pair a strong cloud Planner (e.g. <code>qwen3-coder:480b-cloud</code>, <code>gpt-oss:120b-cloud</code>) with cheaper Navigator/Validator models. Vision fallback selects a cloud VLM (<code>qwen3-vl:235b</code> or current).</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Local fallback (drop-in)</h3>
+      <p class="small">Identical native <code>/api/chat</code> schema — just base URL <code>http://localhost:11434</code> and no key. Auto-detect a running daemon; let users prefer local-first for privacy, cloud for capability. The forgiving action protocol + action cache compensate for weaker local models.</p>
+    </div>
+  </div>
+
+  <div class="card warnbox">
+    <div class="lab">⚠ Critical API nuance (verified)</div>
+    <p style="margin:.4em 0">Drive the agent's tool-calling loop through Ollama's <b>native <code>/api/chat</code></b> (the <code>tools</code> field + <code>role:tool</code> reply messages) — <b>not</b> the OpenAI-compatible <code>/v1/chat/completions</code> shim, where multiple sources document tool-call JSON leaking out as plain text on open/local models. Send vision as base64 <code>images[]</code> (remote image URLs are <b>not</b> supported). Ollama also added an Anthropic-style <code>/v1/messages</code> compatibility layer (~v0.14), but native <code>/api/chat</code> remains the most reliable path for tools.</p>
+  </div>
+
+  <div class="card">
+    <div class="lab">Quota &amp; rate handling</div>
+    <p class="small">Ollama Cloud bills by <b>GPU-time</b> (not tokens): Free&nbsp;$0, Pro&nbsp;$20/mo (~3 concurrent), Max&nbsp;$100/mo (~10 concurrent), with a ~5-hour rolling session window + weekly reset. One key <b>cannot be pooled</b> across many users without hitting concurrency caps — reinforcing strictly per-user-own-key. Implement 429-style backoff, surface usage at ~90% ("upgrade your Ollama plan or switch to local"), and offer instant local fallback. <em>Re-verify exact pricing/concurrency and the precise cloud base URL on the live site before shipping.</em></p>
+  </div>
+
+  <pre><span class="c">// The entire provider call — cloud and local differ only by host + header.</span>
+POST https://ollama.com/api/chat            <span class="c">// local: http://localhost:11434/api/chat</span>
+Authorization: Bearer ${userOllamaKey}      <span class="c">// local: omit</span>
+{
+  "model": "qwen3-coder:480b-cloud",
+  "messages": [
+    { "role": "system", "content": "You are a browser agent..." },
+    { "role": "user",   "content": "Find the cheapest flight to Cape Town." }
+  ],
+  "tools": [ /* navigate, read_dom, click, type, scroll, screenshot ... */ ],
+  "stream": true
+}
+<span class="c">// → assistant message returns message.tool_calls[]; execute via AgentActor; reply with role:"tool".</span></pre>
+</section>
+
+<!-- ================= ARCH ================= -->
+<section id="arch">
+  <h2><span class="num">04</span> Recommended Architecture</h2>
+  <p class="lead">Build at the <b>chrome level of the fork</b>, not as an extension. Five layers, no CDP, Fission-safe.</p>
+
+  <div class="card stack">
+    <div class="layer"><div class="n">1</div><div class="b"><h4>Browser Control — JSWindowActor pair</h4><p>Register <code>AgentActor</code> via <code>ActorManagerParent</code>. <b>AgentActorChild</b> (content process) walks the DOM + native a11y tree, tags each interactive element with a stable numeric handle, serializes the observation, and synthesizes input (<code>click</code>/<code>type</code>/<code>scroll</code>/keys) by resolving a handle→node <em>at action time</em> (Skyvern-style). Recursive, Fission-safe iframe handling. <b>AgentActorParent</b> (chrome process) exposes a clean async tool API to the orchestrator. Replaces CDP entirely.</p></div></div>
+    <div class="layer"><div class="n">2</div><div class="b"><h4>Observation / Perception</h4><p>Default = serialized <b>accessibility tree</b> (semantic, ~80–90% smaller than raw DOM) + indexed interactive elements; Readability.js text for read/summarize tasks. Optional native <b>Set-of-Marks</b> overlay (numbered boxes drawn from DOM/a11y geometry) for visual tasks. Pixel screenshot + coordinate vision is the <em>last-resort</em> fallback for canvas/video the a11y tree can't expose. Selectable granularity is the token-budget lever.</p></div></div>
+    <div class="layer"><div class="n">3</div><div class="b"><h4>Agent Orchestration (chrome JS)</h4><p>A tight tool-use loop, not a heavy framework. <b>Planner / Navigator / Validator</b> with per-agent model assignment (strong cloud Planner, cheap/local Navigator). The Navigator emits actions referencing element handles; the Validator checks end-state vs. goal and triggers retries. Action protocol is forgiving / constrained-decoding-friendly for small local models. Stagehand-style <b>action cache + self-healing</b>: replay validated per-site sequences with zero LLM calls; fall back to the model only on failure.</p></div></div>
+    <div class="layer"><div class="n">4</div><div class="b"><h4>Model / Provider</h4><p>One primary client: Ollama <b>native <code>/api/chat</code></b> (tools, <code>role:tool</code>, base64 <code>images[]</code>, <code>think</code>, streaming). Two endpoints behind it: cloud (Bearer key) and local. <b>Never</b> route tool-calling through the <code>/v1</code> shim. Catalog fetched at runtime via <code>/api/tags</code>; vision fallback targets a cloud VLM.</p></div></div>
+    <div class="layer"><div class="n">5</div><div class="b"><h4>UI / Trust</h4><p>Native <b>sidebar</b> chat (the fork owns chrome — no weak WebExtension <code>sidePanel</code>). SSE-style live streaming of reasoning + action trace. <b>Global AI kill-switch</b> from day one. Human-in-the-loop confirmation for sensitive actions (purchases, posts, credentials, destructive ops). All AI opt-in and clearly labelled — essential for the privacy-positioned Zen audience.</p></div></div>
+  </div>
+
+  <h3>Data flow — an autonomous task</h3>
+  <div class="flow">user goal
+  └─► Planner (cloud model) decomposes the task
+        └─► LOOP {
+              AgentActorChild  observes page  (a11y tree + indexed elements)
+              Navigator model  receives observation + tool schema  via native /api/chat
+              Navigator model  emits tool call  (click handle N / type / navigate)
+              AgentActorParent executes  via the child actor
+              ── sensitive action? ──► pause for user confirmation (HITL)
+              → new observation
+            }
+        └─► Validator checks end-state vs. goal  →  done  |  retry
+  successful sequence cached per-site (zero-LLM replay next time)</div>
+
+  <div class="card">
+    <div class="lab">"Ask about this page" path (Tier A — ships first)</div>
+    <p class="small" style="margin:.4em 0">current page → Readability.js extracts clean text → fed as context to the model via <code>/api/chat</code> → streamed answer in the sidebar. No automation, no risk surface beyond reading page text. Selection shortcuts (Summarize / Explain / Quiz / Proofread) reuse the same client.</p>
+  </div>
+</section>
+
+<!-- ================= COMPONENTS ================= -->
+<section id="components">
+  <h2><span class="num">05</span> Component Breakdown</h2>
+  <div class="grid g2">
+    <div class="card"><h3 style="margin-top:0">AgentActorChild <span class="small">— content process</span></h3><p class="small">Walks DOM + native a11y tree, assigns stable numeric handles, serializes the observation, and synthesizes input by resolving a handle→node at action time. Recursive Fission-safe iframes.</p><p class="small"><b>Tech:</b> privileged JS in content process; ported buildDomTree algorithm; Accessibility service API.</p></div>
+    <div class="card"><h3 style="margin-top:0">AgentActorParent + Orchestrator <span class="small">— chrome process</span></h3><p class="small">Exposes the async tool API; runs Planner/Navigator/Validator with per-agent models, message history, action registry, and human-in-the-loop gating.</p><p class="small"><b>Tech:</b> privileged chrome JS; <code>ActorManagerParent</code>; event-driven loop.</p></div>
+    <div class="card"><h3 style="margin-top:0">Observation / Perception module</h3><p class="small">Produces the page representation: a11y-first serialization, indexed elements, Readability text, optional Set-of-Marks overlay, screenshot capture. Selectable granularity for token budget.</p><p class="small"><b>Tech:</b> Accessibility API, <code>@mozilla/readability</code> (already in fork), Canvas/<code>drawWindow</code>.</p></div>
+    <div class="card"><h3 style="margin-top:0">Ollama provider client</h3><p class="small">Single native <code>/api/chat</code> client targeting cloud (Bearer) or local (identical schema); handles tools, streaming, base64 vision, <code>think</code>, 429/quota backoff. Runtime catalog via <code>/api/tags</code>.</p><p class="small"><b>Tech:</b> <code>fetch</code> from chrome JS; native Ollama API (not <code>/v1</code> for tools).</p></div>
+    <div class="card"><h3 style="margin-top:0">Auth / secrets manager</h3><p class="small">Stores the user's Ollama key as an OS-protected secret; toggles cloud vs local; surfaces "upgrade your plan" on quota exhaustion; never proxies or mints tokens.</p><p class="small"><b>Tech:</b> OS keychain / encrypted login-manager-style storage; settings UI in chrome.</p></div>
+    <div class="card"><h3 style="margin-top:0">Action cache + memory ("reflect-and-learn")</h3><p class="small">Records validated per-site action sequences and replays them with zero LLM calls; self-heals by re-invoking the model only when the page changes. Major cost/latency win for local models.</p><p class="small"><b>Tech:</b> local IndexedDB/SQLite; site-keyed cache (Stagehand/BrowserBee-derived).</p></div>
+    <div class="card"><h3 style="margin-top:0">Native sidebar UI + streaming</h3><p class="small">Chrome-level sidebar chat with live-streamed reasoning + action trace, action-confirmation dialogs, and the global AI kill-switch.</p><p class="small"><b>Tech:</b> Firefox sidebar (chrome XHTML + JS); SSE-style streaming; prefs.</p></div>
+    <div class="card"><h3 style="margin-top:0">Eval harness</h3><p class="small">Self-hosted WebArena sites scored by functional end-state correctness + WebVoyager LLM-as-judge for open tasks; regression gate per release.</p><p class="small"><b>Tech:</b> self-hosted WebArena/VisualWebArena; LLM-as-judge scorer.</p></div>
+    <div class="card"><h3 style="margin-top:0">Build / fork toolchain</h3><p class="small">surfer-managed Firefox fork: pinned mozilla-central version, patches kept small &amp; reviewable, applied on import + exported after edits; CI for download/bootstrap/build/package across platforms.</p><p class="small"><b>Tech:</b> <code>@zen-browser/surfer</code> (Gluon), mozilla-central, <code>mach</code> build, signed packaging.</p></div>
+  </div>
+
+  <details>
+    <summary>How Zen's overlay actually works (so you know exactly where this code lives)</summary>
+    <p class="small">Zen's <code>desktop</code> repo doesn't vendor Firefox source — it's an <b>overlay</b>. The top-level <code>src/</code> tree mirrors Firefox's layout (<code>src/browser</code>, <code>src/toolkit</code>, <code>src/dom</code>, …) plus a dedicated <code>src/zen/</code> tree for Zen-original code. <code>surfer</code> downloads a pinned Firefox (<code>surfer.json</code>) into <code>engine/</code>, then <b>imports</b> the overlay two ways: (1) every non-<code>.patch</code> file under <code>src/</code> is symlinked/copied into the matching <code>engine/</code> path; (2) <code>.patch</code> files (real git diffs, e.g. <code>browser-xhtml.patch</code>) modify existing Firefox files. New chrome components are wired via <code>jar.inc.mn</code> + <code>moz.build</code> (e.g. <code>src/zen/moz.build</code> declares <code>DIRS += [glance, urlbar, toolkit, …]</code>). <b>Your agent lives almost entirely as new files under <code>src/zen/ai/</code>, plus a tiny patch set to register the actor and add the sidebar entry.</b> Keeping the patch surface tiny is the single most important maintenance decision.</p>
+  </details>
+</section>
+
+<!-- ================= PLAN ================= -->
+<section id="plan">
+  <h2><span class="num">06</span> Phased Delivery Plan</h2>
+  <p class="lead">Six phases, roughly <b>34–50 weeks</b> end-to-end for a small senior team. Tier A ("Ask about this page") is shippable after Phase 2; autonomous driving lands in Phase 4; reliability and trust harden through Phases 5–6.</p>
+
+  <div class="phase">
+    <div class="phase-head"><h3>Phase 1 — Fork, Build &amp; Inherited Assets</h3><span class="effort">~4–6 weeks</span></div>
+    <p class="goal">A reproducible Zen/Firefox fork build with the inherited AI primitives wired up.</p>
+    <div class="two">
+      <div><div class="lab">Tasks</div><ul>
+        <li>Stand up surfer/Gluon: pin a mozilla-central release, configure surfer, run download/bootstrap/build/package; CI building on Linux/macOS/Windows.</li>
+        <li>Keep the initial patch set minimal &amp; reviewable; establish import/export patch workflow + rebase strategy.</li>
+        <li>Confirm Readability.js (Reader View) and the Local AI Runtime (<code>browser.trial.ml</code> / <code>about:inference</code>) are callable from chrome.</li>
+        <li>Add a feature-pref namespace and a global AI kill-switch from the start.</li>
+        <li>Stand up secrets storage (OS keychain) + a settings UI stub for the Ollama key.</li>
+      </ul></div>
+      <div><div class="lab">Deliverables</div><ul>
+        <li>Signed fork builds from CI on 3 platforms.</li>
+        <li>Documented patch/rebase workflow.</li>
+        <li>Reachable Readability + local-runtime hooks.</li>
+        <li>Global kill-switch + secret storage.</li>
+      </ul></div>
+    </div>
+    <div class="riskline"><b>Risk:</b> Long Firefox build times &amp; CI cost; mozilla-central churn breaking patches. Mitigate with cached/artifact builds (<code>surfer download --artifacts</code>) and a tiny patch surface.</div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><h3>Phase 2 — Assistant Tier ("Ask about this page")</h3><span class="effort">~4–6 weeks</span></div>
+    <p class="goal">Ship the low-risk read-only assistant: summarize / ask / explain about the current page.</p>
+    <div class="two">
+      <div><div class="lab">Tasks</div><ul>
+        <li>Build the native sidebar chat UI in chrome (avoid the WebExtension sidePanel).</li>
+        <li>Implement the Ollama client against native <code>/api/chat</code> (cloud Bearer + local), with streaming.</li>
+        <li>Pipe Readability text into context; add selection-shortcut templates (Summarize / Explain / Quiz / Proofread).</li>
+        <li>Runtime model-catalog fetch via <code>/api/tags</code>; model picker; quota/backoff handling.</li>
+        <li>Route lightweight tasks (summarize/classify/intent) to the on-device runtime for privacy.</li>
+      </ul></div>
+      <div><div class="lab">Deliverables</div><ul>
+        <li>Working sidebar chat over current-page content.</li>
+        <li>Ollama Cloud + local fallback.</li>
+        <li>Model picker + quota messaging.</li>
+        <li>Selection shortcuts.</li>
+      </ul></div>
+    </div>
+    <div class="riskline"><b>Risk:</b> Token bloat from raw HTML (mitigated by Readability); prompt injection from page content — sanitize, treat page text as untrusted, never auto-execute instructions found in pages.</div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><h3>Phase 3 — Browser-Control Substrate (JSWindowActor)</h3><span class="effort">~6–10 weeks</span></div>
+    <p class="goal">Privileged, Fission-safe DOM observation and input synthesis — the agent's hands and eyes.</p>
+    <div class="two">
+      <div><div class="lab">Tasks</div><ul>
+        <li>Register <code>AgentActor</code> (parent/child) via <code>ActorManagerParent</code>.</li>
+        <li>Port the buildDomTree walk into the child actor; add native a11y-tree serialization as the primary channel; assign stable numeric handles.</li>
+        <li>Implement input synthesis (click/type/scroll/keys via EventUtils / nsIDOMWindowUtils) with runtime handle→node resolution; recursive Fission iframe handling + parent-side stitching.</li>
+        <li>Expose a clean async tool API from <code>AgentActorParent</code>.</li>
+        <li>Add screenshot capture + native Set-of-Marks overlay for later visual tasks.</li>
+      </ul></div>
+      <div><div class="lab">Deliverables</div><ul>
+        <li>AgentActor with <code>observe()</code> + <code>act()</code> over real pages and iframes.</li>
+        <li>Indexed-element + a11y observation format.</li>
+        <li>Set-of-Marks + screenshot capability.</li>
+      </ul></div>
+    </div>
+    <div class="riskline"><b>Risk:</b> Fission/process-isolation edge cases; input events on JS-heavy SPAs not registering. Mitigate by detecting interactivity via event listeners + ARIA + cursor (Browser Use heuristic) and validating events actually fire.</div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><h3>Phase 4 — Agent Loop (Autonomous Driving)</h3><span class="effort">~8–12 weeks</span></div>
+    <p class="goal">Close the loop: Planner/Navigator/Validator drive any site from a natural-language goal.</p>
+    <div class="two">
+      <div><div class="lab">Tasks</div><ul>
+        <li>Implement the tool-use loop over the AgentActor toolset (<code>navigate</code>/<code>read_dom</code>/<code>click[handle]</code>/<code>type</code>/<code>scroll</code>/<code>read_tabs</code>/<code>screenshot</code>).</li>
+        <li>Add Planner/Navigator/Validator with per-agent model assignment + a forgiving action protocol for small local models.</li>
+        <li>Human-in-the-loop confirmation for sensitive actions; mark newly-appeared elements (<code>*</code>).</li>
+        <li>Add vision fallback (base64 screenshot → cloud VLM) for canvas/video/iframe-opaque content.</li>
+        <li>Live-stream reasoning + action trace to the sidebar (SSE-style).</li>
+      </ul></div>
+      <div><div class="lab">Deliverables</div><ul>
+        <li>End-to-end autonomous task execution on common sites.</li>
+        <li>Multi-agent loop with model mixing.</li>
+        <li>HITL gating + live trace UI.</li>
+        <li>Vision fallback path.</li>
+      </ul></div>
+    </div>
+    <div class="riskline"><b>Risk:</b> The reliability ceiling of current LLMs on low-density DOM (why BrowserBee paused). Mitigate with a11y-first observation, Set-of-Marks, Validator retries, and a tight tool scope.</div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><h3>Phase 5 — Reliability, Caching &amp; Evaluation</h3><span class="effort">~6–8 weeks</span></div>
+    <p class="goal">Make it fast, cheap, and measurably good — especially for local models.</p>
+    <div class="two">
+      <div><div class="lab">Tasks</div><ul>
+        <li>Implement action cache + self-healing (record validated per-site sequences, replay with zero LLM calls, fall back on failure).</li>
+        <li>Add "reflect-and-learn" memory recall on return visits.</li>
+        <li>Stand up the eval harness: self-host WebArena scored by functional end-state; WebVoyager LLM-as-judge for open tasks.</li>
+        <li>Tune observation granularity &amp; prompts per model tier; regression-gate releases.</li>
+        <li>Optimize for local Ollama latency/cost (smaller observations, cached actions).</li>
+      </ul></div>
+      <div><div class="lab">Deliverables</div><ul>
+        <li>Action cache + memory system.</li>
+        <li>Reproducible eval harness + baseline scores.</li>
+        <li>Per-release regression gate.</li>
+        <li>Local-model cost/latency targets met.</li>
+      </ul></div>
+    </div>
+    <div class="riskline"><b>Risk:</b> Cache staleness causing wrong replays on redesigned sites — mitigate with self-healing fallback and cache invalidation on DOM-signature change.</div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><h3>Phase 6 — Polish, Safety &amp; Differentiation</h3><span class="effort">~6–8 weeks</span></div>
+    <p class="goal">Ship-quality trust, safety, and optional differentiating features.</p>
+    <div class="two">
+      <div><div class="lab">Tasks</div><ul>
+        <li>Harden safety: confirmation policies, allow/deny lists, prompt-injection defenses, never auto-act on page-embedded instructions, redact secrets from model context.</li>
+        <li>Finalize privacy posture: opt-in everywhere, kill-switch audit, no telemetry of page/chat content by default.</li>
+        <li>Optional: expose the browser as a <b>local MCP server</b> (Browser Use pattern) via native messaging — a differentiator.</li>
+        <li>Accessibility, i18n, onboarding (key-paste flow + local-Ollama setup), docs.</li>
+        <li>Performance pass; security review of the privileged actor surface.</li>
+      </ul></div>
+      <div><div class="lab">Deliverables</div><ul>
+        <li>Safety + privacy hardening complete.</li>
+        <li>Onboarding + docs.</li>
+        <li>Optional local MCP server.</li>
+        <li>Security-reviewed release candidate.</li>
+      </ul></div>
+    </div>
+    <div class="riskline"><b>Risk:</b> Privileged chrome+actor code is a high-value attack surface (page content reaching the parent process). Mandate a security review; strictly validate all child→parent messages; treat all page data as untrusted.</div>
+  </div>
+</section>
+
+<!-- ================= RISKS ================= -->
+<section id="risks">
+  <h2><span class="num">07</span> Risks &amp; Mitigations</h2>
+  <div class="rgrid">
+    <div class="risk"><div class="r">LLM reliability ceiling on low-density DOM/screenshots — the explicit reason BrowserBee's maintainer paused in Oct 2025.</div><div class="m"><b>Mitigate:</b> Invest most effort in page representation: a11y-tree-first (~80–90% smaller), indexed handles, native Set-of-Marks for hard tasks, vision only as fallback. Add a Validator with retries + a runtime intent→element resolver (Skyvern) so layout drift doesn't break runs.</div></div>
+    <div class="risk"><div class="r">Tool-calling unreliability through the OpenAI-compatible <code>/v1</code> endpoint (tool JSON leaking as plain text on open/local models).</div><div class="m"><b>Mitigate:</b> Drive tool-calling through native <code>/api/chat</code> (<code>tools</code> + <code>role:tool</code>). Treat <code>/v1</code> as embeddings/simple-completion only. Use constrained decoding + JSON-repair fallback.</div></div>
+    <div class="risk"><div class="r">Small local Ollama models fail at structured action output (Stagehand explicitly discourages them).</div><div class="m"><b>Mitigate:</b> Per-agent model assignment (strong cloud Planner, local Navigator); forgiving action protocol; action cache to bypass the model on repeats; UX nudging users to capable cloud models for hard tasks.</div></div>
+    <div class="risk"><div class="r">Ollama Cloud quota/concurrency exhaustion (GPU-time billing, ~5h + weekly windows); one key can't be pooled across users.</div><div class="m"><b>Mitigate:</b> Strictly per-user-own-key. 429 backoff, surface usage at ~90%, instant local fallback, "upgrade plan" messaging. Cache actions to cut GPU-time.</div></div>
+    <div class="risk"><div class="r">No OAuth flow for Ollama — users must manually paste an API key (friction + secret-handling responsibility).</div><div class="m"><b>Mitigate:</b> Smooth onboarding (deep-link to <code>ollama.com/settings/keys</code>), validate the key with a test <code>/api/tags</code> call, store in OS keychain, offer local Ollama as a no-key path.</div></div>
+    <div class="risk"><div class="r">Fork maintenance burden: rebasing patches onto a fast-moving mozilla-central; long/expensive builds.</div><div class="m"><b>Mitigate:</b> Keep the patch surface minimal (logic in self-contained actor + chrome JS modules, not invasive Gecko edits). Use surfer artifact builds + aggressive CI caching. Track Zen's own rebase cadence.</div></div>
+    <div class="risk"><div class="r">Privileged-chrome security surface: page-derived data flowing into the parent process / actor could enable privilege escalation or prompt injection.</div><div class="m"><b>Mitigate:</b> Treat all page content as untrusted; schema-check every child→parent message; never execute instructions found in page text; redact credentials from context; mandate a security review of the actor boundary.</div></div>
+    <div class="risk"><div class="r">License contamination — Skyvern (AGPL), OmniParser's YOLO weights (AGPL), BrowserOS/Nxtscape (AGPL) are incompatible with a shipped product.</div><div class="m"><b>Mitigate:</b> Reuse code only from MIT/Apache/MPL (Browser Use MIT, Nanobrowser/BrowserBee Apache, Readability Apache, Zen/surfer/Firefox MPL). Borrow AGPL projects' patterns clean-room. Keep an SBOM/license audit in CI.</div></div>
+    <div class="risk"><div class="r">Privacy/trust backlash from the AI-skeptical Firefox/Zen user base.</div><div class="m"><b>Mitigate:</b> Opt-in everywhere, clear labelling, global kill-switch from day one, on-device runtime for sensitive tasks, no default telemetry of page/chat content, explicit statement that the user's key/data go only to their chosen Ollama endpoint.</div></div>
+    <div class="risk"><div class="r">Dynamic/SPA pages where synthesized clicks don't register or content loads async.</div><div class="m"><b>Mitigate:</b> Detect interactivity via event listeners + ARIA + cursor; mark new elements with <code>*</code>; wait for DOM-stability/mutation signals before observing; validate dispatched events fired.</div></div>
+  </div>
+</section>
+
+<!-- ================= QUESTIONS ================= -->
+<section id="questions">
+  <h2><span class="num">08</span> Open Questions to Resolve Before Building</h2>
+  <div class="card">
+    <ul>
+      <li><b>Ollama Cloud specifics:</b> confirm the exact cloud base URL (<code>/api/chat</code> vs <code>/v1</code>) and current pricing/concurrency on the live site — <code>ollama.com</code> was proxy-blocked during research, so these came from docs + secondary sources.</li>
+      <li><b>Tool-call fidelity:</b> does native <code>/api/chat</code> tool-calling behave reliably on the specific cloud models we target (<code>qwen3-vl</code>, <code>qwen3-coder</code>, <code>gpt-oss</code>)? Needs empirical per-model testing.</li>
+      <li><b>Cloud vs local default:</b> prefer local-first for privacy or cloud-first for capability? A product decision affecting onboarding and the auto-detect UX.</li>
+      <li><b>Patch invasiveness:</b> how invasive are the JSWindowActor + chrome integration patches against mozilla-central, and how often will they break on rebase? Prototype in Phase 1 to size maintenance cost.</li>
+      <li><b>Local MCP server:</b> ship the "expose the browser to external clients" differentiator in v1, or defer to post-launch?</li>
+      <li><b>HITL policy boundary:</b> which actions <em>always</em> require confirmation, and is it user-configurable? Affects both safety and friction.</li>
+      <li><b>Privacy/legal:</b> does Ollama Cloud's no-logging claim meet our stated privacy promise, and do we need a DPA or explicit disclosure given page content may be sent?</li>
+      <li><b>Vision economics:</b> at what point (and for which page types) is the screenshot→VLM fallback worth the GPU-time vs. failing over to user assistance? Set eval-driven thresholds.</li>
+    </ul>
+  </div>
+
+  <div class="card callout">
+    <div class="lab">Bottom line</div>
+    <p style="margin:.4em 0">Forking Zen and embedding a native AI agent is <b>feasible</b>, the fork tooling is purpose-built for this kind of customization, and the Ollama-Cloud-with-user-key auth model cleanly dissolves the licensing/ToS problem that blocked the Claude-subscription approach. Reading pages for Q&amp;A is easy and ships first; reliable autonomous driving is the multi-week frontier where the field's hardest problems live — so that's where the engineering investment should concentrate.</p>
+  </div>
+</section>
+
+<!-- ================= SOURCES ================= -->
+<section id="sources">
+  <h2><span class="num">09</span> Sources</h2>
+  <p class="small">Key primary sources consulted (GitHub repos, official docs, and licenses verified directly against repository LICENSE files where stated).</p>
+  <ul class="srclist">
+    <li><a href="https://github.com/zen-browser/desktop">zen-browser/desktop</a> — Zen source (MPL-2.0)</li>
+    <li><a href="https://github.com/zen-browser/surfer">zen-browser/surfer</a> — build tool (MPL-2.0)</li>
+    <li><a href="https://docs.gluon.dev">docs.gluon.dev</a> — Gluon (surfer's upstream)</li>
+    <li><a href="https://github.com/nanobrowser/nanobrowser">nanobrowser/nanobrowser</a> (Apache-2.0)</li>
+    <li><a href="https://github.com/parsaghaffari/browserbee">parsaghaffari/browserbee</a> (Apache-2.0)</li>
+    <li><a href="https://github.com/browser-use/browser-use">browser-use/browser-use</a> (MIT)</li>
+    <li><a href="https://github.com/browserbase/stagehand">browserbase/stagehand</a> (MIT)</li>
+    <li><a href="https://github.com/Skyvern-AI/skyvern">Skyvern-AI/skyvern</a> (AGPL-3.0)</li>
+    <li><a href="https://github.com/browseros-ai/BrowserOS">browseros-ai/BrowserOS</a> (ex-Nxtscape, AGPL-3.0)</li>
+    <li><a href="https://github.com/web-arena-x/webarena">WebArena</a> &amp; <a href="https://github.com/MinorJerry/WebVoyager">WebVoyager</a> (Apache-2.0)</li>
+    <li><a href="https://github.com/anthropics/anthropic-quickstarts">Anthropic computer-use-demo</a> (MIT)</li>
+    <li><a href="https://github.com/microsoft/magentic-ui">microsoft/magentic-ui</a> (MIT)</li>
+    <li><a href="https://github.com/mozilla/readability">mozilla/readability</a> (Apache-2.0)</li>
+    <li><a href="https://docs.ollama.com/api/authentication">Ollama API — authentication</a></li>
+    <li><a href="https://docs.ollama.com/api/openai-compatibility">Ollama — OpenAI compatibility</a></li>
+    <li><a href="https://ollama.com/blog/openai-compatibility">Ollama blog — OpenAI compatibility &amp; tools</a></li>
+    <li><a href="https://ollama.com/settings/keys">Ollama Cloud — API keys</a></li>
+    <li><a href="https://firefox-source-docs.mozilla.org/dom/ipc/jsactors.html">Firefox docs — JSWindowActor (JSActors)</a></li>
+    <li><a href="https://firefox-source-docs.mozilla.org/remote/index.html">Firefox docs — Remote Protocols (WebDriver BiDi / Marionette)</a></li>
+    <li><a href="https://fxdx.dev/deprecating-cdp-support-in-firefox-embracing-the-future-with-webdriver-bidi/">Firefox DX — Deprecating CDP for WebDriver BiDi</a></li>
+    <li><a href="https://developer.chrome.com/blog/firefox-support-in-puppeteer-with-webdriver-bidi">Chrome for Developers — WebDriver BiDi in Firefox/Puppeteer</a></li>
+    <li><a href="https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-or-max-plan">Anthropic — Pro/Max plan &amp; OAuth ToS context</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Zen_Browser">Zen Browser — Wikipedia</a></li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Prepared as a feasibility &amp; architecture study. Licenses and API facts were verified against primary sources during research; items flagged for re-verification (Ollama Cloud pricing/base-URL, per-model tool-call fidelity) should be confirmed against the live service before committing engineering resources.</p>
+  </div>
+</footer>
+
+</body>
+</html>
